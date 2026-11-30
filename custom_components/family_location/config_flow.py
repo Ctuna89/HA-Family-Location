@@ -27,7 +27,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er, 
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import slugify
 
-from . import geocode
+from . import geocode, messages
 from .const import (
     CONF_ADDRESS,
     CONF_DRIVING_SPEED,
@@ -49,6 +49,13 @@ from .const import (
     CONF_RECIPIENTS,
     CONF_REVERSE_GEOCODE,
     CONF_TIME_FORMAT,
+    CONF_TAP_ACTION,
+    CONF_TAP_TARGET,
+    TAP_ACTIONS,
+    TAP_DASHBOARD,
+    TAP_GOOGLE_MAPS,
+    TAP_URL,
+    TEXT_PREFIX,
     CONF_USE_NOMINATIM,
     CONF_NOMINATIM_URL,
     CONF_SHOW_ZONES,
@@ -188,6 +195,8 @@ def default_options() -> dict[str, Any]:
         CONF_NOTIFY_TRIPS: False,
         CONF_NOTIFY_SELF: False,
         CONF_TIME_FORMAT: TIME_24H,
+        CONF_TAP_ACTION: TAP_GOOGLE_MAPS,
+        CONF_TAP_TARGET: "",
         CONF_USE_NOMINATIM: True,
         CONF_NOMINATIM_URL: "",
         CONF_REVERSE_GEOCODE: True,
@@ -203,16 +212,27 @@ def default_options() -> dict[str, Any]:
 
 
 class FamilyLocationOptionsFlow(OptionsFlow):
-    """General alerts and trip detection sensitivity."""
+    """General options (alerts, trip detection, privacy) and custom notification texts."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="init", menu_options=["general", "texts"])
+
+    async def async_step_general(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             url = (user_input.get(CONF_NOMINATIM_URL) or "").strip()
+            action = user_input.get(CONF_TAP_ACTION, TAP_GOOGLE_MAPS)
+            target = (user_input.get(CONF_TAP_TARGET) or "").strip()
             if url and not url.lower().startswith(("http://", "https://")):
                 errors[CONF_NOMINATIM_URL] = "invalid_url"
-            else:
-                return self.async_create_entry(data={**user_input, CONF_NOMINATIM_URL: url})
+            if action == TAP_DASHBOARD and not target.startswith("/"):
+                errors[CONF_TAP_TARGET] = "invalid_dashboard"
+            elif action == TAP_URL and (":" not in target or target.startswith("/")):
+                errors[CONF_TAP_TARGET] = "invalid_tap_url"
+            if not errors:
+                # the custom texts live in the same options: keep them
+                return self.async_create_entry(data={**self.config_entry.options, **user_input,
+                                                     CONF_NOMINATIM_URL: url, CONF_TAP_TARGET: target})
         opts = {**default_options(), **self.config_entry.options, **(user_input or {})}
         members = member_options(self.config_entry)
         fields: dict[Any, Any] = {
@@ -227,6 +247,11 @@ class FamilyLocationOptionsFlow(OptionsFlow):
             vol.Required(CONF_TIME_FORMAT, default=opts[CONF_TIME_FORMAT]): selector.SelectSelector(
                 selector.SelectSelectorConfig(options=[TIME_24H, TIME_12H], translation_key=CONF_TIME_FORMAT,
                                               mode=selector.SelectSelectorMode.LIST)),
+            vol.Required(CONF_TAP_ACTION, default=opts[CONF_TAP_ACTION]): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=TAP_ACTIONS, translation_key=CONF_TAP_ACTION,
+                                              mode=selector.SelectSelectorMode.LIST)),
+            vol.Optional(CONF_TAP_TARGET, description={"suggested_value": opts[CONF_TAP_TARGET] or None}):
+                selector.TextSelector(),
             vol.Required(CONF_SHOW_ZONES, default=opts[CONF_SHOW_ZONES]): selector.BooleanSelector(),
             vol.Required(CONF_USE_NOMINATIM, default=opts[CONF_USE_NOMINATIM]): selector.BooleanSelector(),
             vol.Required(CONF_REVERSE_GEOCODE, default=opts[CONF_REVERSE_GEOCODE]): selector.BooleanSelector(),
@@ -238,7 +263,34 @@ class FamilyLocationOptionsFlow(OptionsFlow):
             vol.Required(CONF_START_DISTANCE, default=opts[CONF_START_DISTANCE]): _number(100, 2000, 10, "m"),
             vol.Required(CONF_MAX_ACCURACY, default=opts[CONF_MAX_ACCURACY]): _number(20, 2000, 10, "m"),
         }
-        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields), errors=errors)
+        return self.async_show_form(step_id="general", data_schema=vol.Schema(fields), errors=errors,
+                                    description_placeholders={"lat": "{latitude}", "lon": "{longitude}"})
+
+    async def async_step_texts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """A title and a message per notification type; empty fields keep the default text."""
+        keys = [f"{TEXT_PREFIX}{ev}_{part}" for ev in messages.CUSTOMIZABLE for part in ("title", "message")]
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            texts = {key: (user_input.get(key) or "").strip() for key in keys}
+            errors = {key: "invalid_template" for key, text in texts.items()
+                      if text and not messages.valid_template(text)}
+            if not errors:
+                options = {k: v for k, v in self.config_entry.options.items() if not k.startswith(TEXT_PREFIX)}
+                options.update({k: v for k, v in texts.items() if v})
+                return self.async_create_entry(data=options)
+        current = {**self.config_entry.options, **(user_input or {})}
+        fields = {
+            vol.Optional(key, description={"suggested_value": current.get(key) or None}): selector.TextSelector()
+            for key in keys
+        }
+        return self.async_show_form(
+            step_id="texts", data_schema=vol.Schema(fields), errors=errors,
+            description_placeholders={
+                "placeholders": ", ".join(f"{{{p}}}" for p in messages.PLACEHOLDERS),
+                "example": "«🏡 {name} está en {place}»" if (self.hass.config.language or "").startswith("es")
+                else "«🏡 {name} is at {place}»",
+            },
+        )
 
 
 # ---------------------------------------------------------------------- member

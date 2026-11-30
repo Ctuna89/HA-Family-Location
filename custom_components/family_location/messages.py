@@ -87,10 +87,26 @@ def format_time(when: datetime, lang: str, time_format: str = "24h") -> str:
     return f"{hour}:{when.minute:02d} {suffix}"
 
 
+# Events whose notification texts can be customized, and the placeholders custom texts can use.
+CUSTOMIZABLE = [EV_ARRIVE, EV_LEAVE, EV_TRIP_START, EV_TRIP_END, EV_SPEEDING, EV_LOW_BATTERY, EV_CHECK_IN, EV_SOS]
+PLACEHOLDERS = ["name", "place", "time", "from", "to", "from_txt", "route", "distance", "duration", "max_speed",
+                "speed", "limit", "road_txt", "battery", "where", "note"]
+
+
+def valid_template(text: str) -> bool:
+    """Whether a custom text only uses known placeholders (and well-formed braces)."""
+    try:
+        text.format(**{key: "x" for key in PLACEHOLDERS})
+    except (KeyError, IndexError, ValueError, AttributeError):
+        return False
+    return True
+
+
 def build(event_type: str, lang: str, name: str, when: datetime, place: str | None = None,
           data: dict[str, Any] | None = None, where: str = "", note: str = "",
-          time_format: str = "24h") -> tuple[str, str]:
-    """Title and message of a notification."""
+          time_format: str = "24h", custom: dict[str, str] | None = None) -> tuple[str, str]:
+    """Title and message of a notification. ``custom`` may hold a «title» and/or «message» template that
+    replaces the default one."""
     data = data or {}
     w = WORDS[lang]
     origin, dest = data.get("from"), data.get("to")
@@ -117,8 +133,17 @@ def build(event_type: str, lang: str, name: str, when: datetime, place: str | No
         "battery": data.get("battery", ""),
         "where": where,
         "note": f" {note}" if note else "",
+        "from": origin or "",
+        "to": dest or "",
     }
     title, message = TEXTS[lang][event_type]
+    custom = custom or {}
+    for key, template in (("title", custom.get("title")), ("message", custom.get("message"))):
+        if template and valid_template(template):
+            if key == "title":
+                title = template
+            else:
+                message = template
     return title.format(**values), message.format(**values)
 
 

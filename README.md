@@ -67,9 +67,12 @@ that turns it all off.
      they're on a highway (motorway or expressway), and the matching limit is used. Results are cached, so
      the same stretch of road isn't looked up twice. Until the road type is known, the higher (highway) limit
      applies, so an unknown road never causes a false alert.
-4. **General options** (*Configure* button): which safety alerts are sent and to whom, battery threshold,
-   12- or 24-hour clock in notifications, trip detection sensitivity, and what may be looked up on
-   OpenStreetMap (see [Privacy](#privacy)).
+4. **Configure** button:
+   - **General options:** which safety alerts are sent and to whom, battery threshold, 12- or 24-hour clock in
+     notifications, what opens when a notification is tapped, trip detection sensitivity, and what may be
+     looked up on OpenStreetMap (see [Privacy](#privacy)).
+   - **Customize notifications:** your own title and message for each type of notification (see
+     [Customizing notifications](#customizing-notifications)).
 
 Nobody receives alerts about themselves (configurable in the options).
 
@@ -117,6 +120,40 @@ action: family_location.sos
 data:
   entity_id: person.janet
 ```
+
+## Customizing notifications
+
+**What a tap opens** (*Configure → General options*):
+
+| Option | Opens |
+|---|---|
+| Google Maps (default) | The person's location in Google Maps |
+| The phone's maps app | Android: the default maps app (`geo:` link); iPhone: Apple Maps |
+| A Home Assistant dashboard | A dashboard path, e.g. `/lovelace/family` |
+| A custom address | Any URL, with `{latitude}` and `{longitude}` where the location goes, e.g. `https://www.openstreetmap.org/?mlat={latitude}&mlon={longitude}` or an app link such as `osmand.geo://{latitude},{longitude}` |
+
+**Your own texts** (*Configure → Customize notifications*): a title and a message for arrivals, departures, trip
+start, trip end, speeding, low battery, check-in and SOS. Leave a field empty to keep the default text. They can
+use these placeholders:
+
+| Placeholder | Value |
+|---|---|
+| `{name}` | the member's name |
+| `{place}` | the place (arrivals and departures; check-in/SOS when at a place) |
+| `{time}` | the time, in the chosen 12/24-hour format |
+| `{from}`, `{to}` | trip origin and destination (may be empty) |
+| `{distance}`, `{duration}`, `{max_speed}` | trip distance (km), duration and top speed (km/h) |
+| `{speed}`, `{limit}`, `{road_txt}` | speeding: speed, limit (km/h) and « on a highway / on a street» |
+| `{battery}` | battery % |
+| `{where}` | check-in/SOS: «at Home», «near Main St 1» or «at an unknown location» |
+| `{note}` | check-in/SOS: the optional message |
+| `{from_txt}`, `{route}` | the ready-made pieces the default texts use |
+
+For example, an arrival title `🏡 {name} is at {place}`. Texts with an unknown placeholder are rejected when you
+save them, so a notification never goes out broken.
+
+For full control (different texts per person, other notification services, actionable notifications…), turn
+the integration's notifications off and build your own with automations on the event below.
 
 ## Automations with the event
 

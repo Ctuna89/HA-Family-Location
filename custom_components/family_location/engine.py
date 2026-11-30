@@ -44,6 +44,13 @@ from .const import (
     CONF_RECIPIENTS,
     CONF_REVERSE_GEOCODE,
     CONF_TIME_FORMAT,
+    CONF_TAP_ACTION,
+    CONF_TAP_TARGET,
+    TAP_DASHBOARD,
+    TAP_GOOGLE_MAPS,
+    TAP_MAPS_APP,
+    TAP_URL,
+    TEXT_PREFIX,
     CONF_USE_NOMINATIM,
     CONF_NOMINATIM_URL,
     CONF_SHOW_ZONES,
@@ -265,6 +272,33 @@ class CircleEngine:
 
     # ------------------------------------------------------------------ options
     # ------------------------------------------------------------------ external services
+    def custom_texts(self, event_type: str) -> dict[str, str]:
+        """The user's own title / message for an event type, if any (empty = the default text)."""
+        texts = {}
+        for key in ("title", "message"):
+            if value := str(self.options.get(f"{TEXT_PREFIX}{event_type}_{key}") or "").strip():
+                texts[key] = value
+        return texts
+
+    def tap_data(self, point: tuple[float, float] | None) -> dict[str, str]:
+        """What opens when a notification is tapped: «url» for iPhone, «clickAction» for Android."""
+        action = self.options.get(CONF_TAP_ACTION, TAP_GOOGLE_MAPS)
+        target = str(self.options.get(CONF_TAP_TARGET) or "").strip()
+        if action == TAP_DASHBOARD and target:
+            return {"url": target, "clickAction": target}
+        if point is None:
+            return {}
+        lat, lon = point
+        if action == TAP_MAPS_APP:
+            # Android opens the user's default maps app; iPhone opens Apple Maps
+            here = f"{lat:.6f},{lon:.6f}"
+            return {"url": f"maps://?q={here}", "clickAction": f"geo:{here}?q={here}"}
+        if action == TAP_URL and target:
+            url = target.replace("{latitude}", f"{lat:.6f}").replace("{longitude}", f"{lon:.6f}")
+            return {"url": url, "clickAction": url}
+        url = messages.maps_url(lat, lon)
+        return {"url": url, "clickAction": url}
+
     @property
     def time_format(self) -> str:
         return str(self.options.get(CONF_TIME_FORMAT, TIME_24H))
@@ -569,7 +603,8 @@ class CircleEngine:
             if not enabled:
                 continue
             title, message = messages.build(event.type, self.language, member.name, event.time,
-                                            event.place_name, event.data, time_format=self.time_format)
+                                            event.place_name, event.data, time_format=self.time_format,
+                                            custom=self.custom_texts(event.type))
             point = (fix.lat, fix.lon) if fix else None
             if event.type in COMPANION_EVENTS:
                 self._send_later(member, chosen, event, title, message, point)
@@ -612,10 +647,8 @@ class CircleEngine:
     def _send(self, subject: MemberConfig, chosen: list[str], event_type: str, title: str, message: str,
               point: tuple[float, float] | None, skip: set[str] | None = None) -> int:
         targets = [t for t in self._recipients(subject, chosen) if t.id not in (skip or set())]
-        data: dict[str, Any] = {"tag": f"{DOMAIN}_{event_type}_{subject.id}", "group": DOMAIN}
-        if point is not None:
-            url = messages.maps_url(*point)
-            data.update({"url": url, "clickAction": url})
+        data: dict[str, Any] = {"tag": f"{DOMAIN}_{event_type}_{subject.id}", "group": DOMAIN,
+                                **self.tap_data(point)}
         if event_type == EV_SOS:
             data.update({
                 "priority": "high", "ttl": 0, "channel": "alarm_stream",   # Android: the only channel the app plays as an alarm
@@ -660,7 +693,7 @@ class CircleEngine:
         event_type = EV_SOS if sos else EV_CHECK_IN
         now = dt_util.now()
         title, message = messages.build(event_type, self.language, member.name, now, place, where=where, note=note,
-                                        time_format=self.time_format)
+                                        time_format=self.time_format, custom=self.custom_texts(event_type))
         self.hass.bus.async_fire(EVENT_NAME, {
             "type": event_type, "member": member.name, "member_id": member.id, "entity_id": member.entity_id,
             "place": place, "address": address, "note": note, "time": now.isoformat(),

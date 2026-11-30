@@ -228,6 +228,8 @@ async def test_options_flow(hass: HomeAssistant):
     tracker(hass, "device_tracker.janet", *HOME)
     entry = await setup_circle(hass)
     flow = await hass.config_entries.options.async_init(entry.entry_id)
+    assert flow["type"] is FlowResultType.MENU
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "general"})
     opts = {**default_options(), "notify_trips": True}
     res = await hass.config_entries.options.async_configure(flow["flow_id"], opts)
     assert res["type"] is FlowResultType.CREATE_ENTRY
@@ -444,6 +446,7 @@ async def test_options_reject_invalid_nominatim_url(hass: HomeAssistant):
     tracker(hass, "device_tracker.janet", *HOME)
     entry = await setup_circle(hass)
     flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "general"})
     res = await hass.config_entries.options.async_configure(
         flow["flow_id"], {**default_options(), "nominatim_url": "nominatim.lan"})
     assert res["errors"] == {"nominatim_url": "invalid_url"}
@@ -468,3 +471,68 @@ async def test_twelve_hour_clock_option(hass: HomeAssistant, freezer):
     await advance(hass, freezer, 120)
     leave = [c.data["message"] for c in janet if "left" in c.data["message"]]
     assert leave == ["James left Casa at 6:32 PM."]
+
+
+async def test_custom_texts_and_tap_action(hass: HomeAssistant, freezer):
+    """#8: own titles/messages per notification, and what a tap opens."""
+    hass.config.language = "en"
+    freezer.move_to("2026-11-30T18:32:00-08:00")
+    janet = capture_notify(hass, "mobile_app_janet")
+    capture_notify(hass, "mobile_app_james")
+    tracker(hass, "device_tracker.james", *HOME)
+    tracker(hass, "device_tracker.janet", *HOME)
+    entry = await setup_circle(hass, speed_limit=0)
+
+    # custom texts: a bad placeholder is rejected, empty fields keep the default text
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "texts"})
+    assert flow["step_id"] == "texts"
+    res = await hass.config_entries.options.async_configure(flow["flow_id"], {"text_leave_title": "{nombre} left"})
+    assert res["errors"] == {"text_leave_title": "invalid_template"}
+    res = await hass.config_entries.options.async_configure(flow["flow_id"], {
+        "text_leave_title": "🚗 {name} is out", "text_leave_message": "Gone from {place} at {time}.",
+        "text_check_in_message": "  "})
+    assert res["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert "text_check_in_message" not in entry.options          # blank = default
+    assert entry.options["notify_speeding"] is True              # the general options are kept
+
+    # tap action: a dashboard; saving the general options keeps the custom texts
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "general"})
+    res = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {**default_options(), "tap_action": "dashboard", "tap_target": "lovelace/family"})
+    assert res["errors"] == {"tap_target": "invalid_dashboard"}
+    res = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {**default_options(), "tap_action": "dashboard", "tap_target": "/lovelace/family"})
+    assert res["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["text_leave_title"] == "🚗 {name} is out"
+
+    tracker(hass, "device_tracker.james", HOME[0] + 0.01, HOME[1], speed=40)
+    await hass.async_block_till_done()
+    await advance(hass, freezer, 120)
+    await hass.services.async_call(DOMAIN, "check_in", {"entity_id": "device_tracker.james"}, blocking=True)
+    await hass.async_block_till_done()
+    leave = next(c.data for c in janet if c.data["title"].startswith("🚗"))
+    assert leave["title"] == "🚗 James is out"
+    assert leave["message"] == "Gone from Casa at 18:32."
+    assert leave["data"]["url"] == leave["data"]["clickAction"] == "/lovelace/family"
+    check_in = next(c.data for c in janet if c.data["title"].startswith("✅"))
+    assert check_in["message"].startswith("James is ")          # default text
+
+
+async def test_tap_action_variants(hass: HomeAssistant):
+    tracker(hass, "device_tracker.james", *HOME)
+    tracker(hass, "device_tracker.janet", *HOME)
+    entry = await setup_circle(hass)
+    engine = entry.runtime_data
+    point = (-33.5, -70.6)
+    assert "google.com/maps" in engine.tap_data(point)["url"]
+    engine.options["tap_action"] = "maps_app"
+    data = engine.tap_data(point)
+    assert data["clickAction"].startswith("geo:-33.500000,-70.600000") and data["url"].startswith("maps://?q=")
+    engine.options.update({"tap_action": "url", "tap_target": "osmand.geo://{latitude},{longitude}"})
+    assert engine.tap_data(point)["clickAction"] == "osmand.geo://-33.500000,-70.600000"
+    engine.options.update({"tap_action": "dashboard", "tap_target": "/lovelace/family"})
+    assert engine.tap_data(None) == {"url": "/lovelace/family", "clickAction": "/lovelace/family"}

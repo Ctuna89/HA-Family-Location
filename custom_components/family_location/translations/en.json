@@ -19,7 +19,14 @@
   "options": {
     "step": {
       "init": {
-        "title": "Alerts and trip detection",
+        "title": "Options",
+        "menu_options": {
+          "general": "General options",
+          "texts": "Customize notifications"
+        }
+      },
+      "general": {
+        "title": "General options",
         "data": {
           "notify_speeding": "Alert on speeding",
           "notify_battery": "Alert on low battery",
@@ -36,7 +43,9 @@
           "show_zones": "Show the Home Assistant zone name when not at a place",
           "use_nominatim": "Use OpenStreetMap (Nominatim)",
           "nominatim_url": "Self-hosted Nominatim server (optional)",
-          "time_format": "Clock format in notifications"
+          "time_format": "Clock format in notifications",
+          "tap_action": "When a notification is tapped, open",
+          "tap_target": "Dashboard or address"
         },
         "data_description": {
           "safety_recipients": "Empty = every other member.",
@@ -45,12 +54,39 @@
           "stop_minutes": "A trip ends only after this many minutes without moving: a traffic light or a jam doesn't end it.",
           "show_zones": "If someone is inside a Home Assistant zone you didn't add as a place (e.g. «Gym»), the «Place» sensor shows the zone name instead of the address. It doesn't trigger arrival or departure alerts.",
           "use_nominatim": "Master switch. When off, the integration sends no location or address outside your Home Assistant: no addresses are shown, the highway limit is ignored (the street limit applies) and places are marked on the map instead of looked up by address.",
-          "nominatim_url": "Empty = OpenStreetMap's public server. For example http://192.168.1.10:8080 if you run your own Nominatim."
+          "nominatim_url": "Empty = OpenStreetMap's public server. For example http://192.168.1.10:8080 if you run your own Nominatim.",
+          "tap_action": "What opens when a notification with a location is tapped.",
+          "tap_target": "For «A Home Assistant dashboard»: the dashboard path, e.g. /lovelace/family. For «A custom address»: the URL, with {lat} and {lon} where the location goes, e.g. https://www.openstreetmap.org/?mlat={lat}&mlon={lon}."
+        }
+      },
+      "texts": {
+        "title": "Customize notifications",
+        "description": "Write your own title or message for each type of notification. Leave a field empty to keep the default text.\n\nYou can use: {placeholders}\n\nFor example: {example}.",
+        "data": {
+          "text_arrive_title": "Arrival: title",
+          "text_arrive_message": "Arrival: message",
+          "text_leave_title": "Departure: title",
+          "text_leave_message": "Departure: message",
+          "text_trip_start_title": "Trip start: title",
+          "text_trip_start_message": "Trip start: message",
+          "text_trip_end_title": "Trip end: title",
+          "text_trip_end_message": "Trip end: message",
+          "text_speeding_title": "Speeding: title",
+          "text_speeding_message": "Speeding: message",
+          "text_low_battery_title": "Low battery: title",
+          "text_low_battery_message": "Low battery: message",
+          "text_check_in_title": "Check-in: title",
+          "text_check_in_message": "Check-in: message",
+          "text_sos_title": "SOS: title",
+          "text_sos_message": "SOS: message"
         }
       }
     },
     "error": {
-      "invalid_url": "Must be an http:// or https:// address."
+      "invalid_url": "Must be an http:// or https:// address.",
+      "invalid_dashboard": "The dashboard path must start with /, e.g. /lovelace/family.",
+      "invalid_tap_url": "Enter a full address, e.g. https://… or geo:.",
+      "invalid_template": "Only use the placeholders from the list, in braces."
     }
   },
   "config_subentries": {
@@ -268,6 +304,14 @@
       "options": {
         "24h": "24-hour (18:32)",
         "12h": "12-hour (6:32 PM)"
+      }
+    },
+    "tap_action": {
+      "options": {
+        "google_maps": "Google Maps",
+        "maps_app": "The phone's maps app (Android: the default one; iPhone: Apple Maps)",
+        "dashboard": "A Home Assistant dashboard",
+        "url": "A custom address"
       }
     }
   }

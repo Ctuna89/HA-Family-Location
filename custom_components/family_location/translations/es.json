@@ -19,7 +19,14 @@
   "options": {
     "step": {
       "init": {
-        "title": "Avisos y detección de viajes",
+        "title": "Opciones",
+        "menu_options": {
+          "general": "Opciones generales",
+          "texts": "Personalizar avisos"
+        }
+      },
+      "general": {
+        "title": "Opciones generales",
         "data": {
           "notify_speeding": "Avisar excesos de velocidad",
           "notify_battery": "Avisar batería baja",
@@ -36,7 +43,9 @@
           "show_zones": "Mostrar el nombre de la zona de Home Assistant cuando no está en un lugar",
           "use_nominatim": "Usar OpenStreetMap (Nominatim)",
           "nominatim_url": "Servidor Nominatim propio (opcional)",
-          "time_format": "Formato de hora en los avisos"
+          "time_format": "Formato de hora en los avisos",
+          "tap_action": "Al tocar un aviso, abrir",
+          "tap_target": "Panel o dirección"
         },
         "data_description": {
           "safety_recipients": "Vacío = todos los demás integrantes.",
@@ -45,12 +54,39 @@
           "stop_minutes": "Un viaje termina recién tras estos minutos sin moverse: un semáforo o un taco no lo cortan.",
           "show_zones": "Si alguien está dentro de una zona de Home Assistant que no agregaste como lugar (por ejemplo «Gimnasio»), el sensor «Lugar» muestra el nombre de la zona en vez de la dirección. No genera avisos de llegada ni salida.",
           "use_nominatim": "Interruptor general. Apagado, la integración no envía ninguna ubicación ni dirección fuera de tu Home Assistant: no se muestran direcciones, el límite de autopista se ignora (se usa el de calle) y los lugares se marcan en el mapa en vez de buscarlos por dirección.",
-          "nominatim_url": "Vacío = el servidor público de OpenStreetMap. Por ejemplo http://192.168.1.10:8080 si tienes tu propio Nominatim."
+          "nominatim_url": "Vacío = el servidor público de OpenStreetMap. Por ejemplo http://192.168.1.10:8080 si tienes tu propio Nominatim.",
+          "tap_action": "Qué se abre al tocar una notificación con ubicación.",
+          "tap_target": "Para «Un panel de Home Assistant»: la ruta del panel, por ejemplo /lovelace/familia. Para «Una dirección propia»: la URL, con {lat} y {lon} donde va la ubicación, por ejemplo https://www.openstreetmap.org/?mlat={lat}&mlon={lon}."
+        }
+      },
+      "texts": {
+        "title": "Personalizar avisos",
+        "description": "Escribe tu propio título o mensaje para cada tipo de aviso. Deja un campo vacío para usar el texto de siempre.\n\nPuedes usar: {placeholders}\n\nPor ejemplo: {example}.",
+        "data": {
+          "text_arrive_title": "Llegada: título",
+          "text_arrive_message": "Llegada: mensaje",
+          "text_leave_title": "Salida: título",
+          "text_leave_message": "Salida: mensaje",
+          "text_trip_start_title": "Inicio de viaje: título",
+          "text_trip_start_message": "Inicio de viaje: mensaje",
+          "text_trip_end_title": "Fin de viaje: título",
+          "text_trip_end_message": "Fin de viaje: mensaje",
+          "text_speeding_title": "Exceso de velocidad: título",
+          "text_speeding_message": "Exceso de velocidad: mensaje",
+          "text_low_battery_title": "Batería baja: título",
+          "text_low_battery_message": "Batería baja: mensaje",
+          "text_check_in_title": "Check-in: título",
+          "text_check_in_message": "Check-in: mensaje",
+          "text_sos_title": "Pedido de ayuda: título",
+          "text_sos_message": "Pedido de ayuda: mensaje"
         }
       }
     },
     "error": {
-      "invalid_url": "Debe ser una dirección http:// o https://."
+      "invalid_url": "Debe ser una dirección http:// o https://.",
+      "invalid_dashboard": "La ruta del panel debe empezar con /, por ejemplo /lovelace/familia.",
+      "invalid_tap_url": "Escribe una dirección completa, por ejemplo https://… o geo:.",
+      "invalid_template": "Usa solo los marcadores de la lista, entre llaves."
     }
   },
   "config_subentries": {
@@ -268,6 +304,14 @@
       "options": {
         "24h": "24 horas (18:32)",
         "12h": "12 horas (6:32 p. m.)"
+      }
+    },
+    "tap_action": {
+      "options": {
+        "google_maps": "Google Maps",
+        "maps_app": "La app de mapas del teléfono (Android: la predeterminada; iPhone: Apple Maps)",
+        "dashboard": "Un panel de Home Assistant",
+        "url": "Una dirección propia"
       }
     }
   }

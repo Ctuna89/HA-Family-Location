@@ -65,9 +65,12 @@ se envía, cuándo, y el interruptor que lo apaga todo.
      OpenStreetMap si va por autopista, y se usa el límite que corresponde. Las respuestas se guardan, así que
      el mismo tramo no se consulta dos veces. Mientras no se sabe el tipo de vía, se usa el límite más alto (el
      de autopista), así una vía desconocida nunca genera un falso aviso.
-4. **Opciones generales** (botón *Configurar*): qué avisos de seguridad se envían y a quién, umbral de batería,
-   formato de hora de 12 o 24 horas en los avisos, la sensibilidad de la detección de viajes, y qué se puede
-   consultar en OpenStreetMap (ver [Privacidad](#privacidad)).
+4. Botón **Configurar**:
+   - **Opciones generales:** qué avisos de seguridad se envían y a quién, umbral de batería, formato de hora de
+     12 o 24 horas en los avisos, qué se abre al tocar un aviso, la sensibilidad de la detección de viajes, y qué
+     se puede consultar en OpenStreetMap (ver [Privacidad](#privacidad)).
+   - **Personalizar avisos:** tu propio título y mensaje para cada tipo de aviso (ver
+     [Personalizar los avisos](#personalizar-los-avisos)).
 
 Nadie recibe sus propios avisos (se puede cambiar en las opciones).
 
@@ -116,6 +119,40 @@ action: family_location.sos
 data:
   entity_id: person.janet
 ```
+
+## Personalizar los avisos
+
+**Qué se abre al tocar un aviso** (*Configurar → Opciones generales*):
+
+| Opción | Abre |
+|---|---|
+| Google Maps (por defecto) | La ubicación de la persona en Google Maps |
+| La app de mapas del teléfono | Android: la app de mapas predeterminada (enlace `geo:`); iPhone: Apple Maps |
+| Un panel de Home Assistant | La ruta de un panel, por ejemplo `/lovelace/familia` |
+| Una dirección propia | Cualquier URL, con `{latitude}` y `{longitude}` donde va la ubicación, por ejemplo `https://www.openstreetmap.org/?mlat={latitude}&mlon={longitude}` o un enlace de app como `osmand.geo://{latitude},{longitude}` |
+
+**Tus propios textos** (*Configurar → Personalizar avisos*): un título y un mensaje para llegadas, salidas, inicio y
+fin de viaje, exceso de velocidad, batería baja, check-in y pedido de ayuda. Deja un campo vacío para usar el
+texto de siempre. Pueden usar estos marcadores:
+
+| Marcador | Valor |
+|---|---|
+| `{name}` | el nombre del integrante |
+| `{place}` | el lugar (llegadas y salidas; check-in y ayuda cuando está en un lugar) |
+| `{time}` | la hora, en el formato de 12 o 24 horas elegido |
+| `{from}`, `{to}` | origen y destino del viaje (pueden estar vacíos) |
+| `{distance}`, `{duration}`, `{max_speed}` | distancia (km), duración y velocidad máxima (km/h) del viaje |
+| `{speed}`, `{limit}`, `{road_txt}` | exceso de velocidad: velocidad, límite (km/h) y « en autopista / en calle» |
+| `{battery}` | % de batería |
+| `{where}` | check-in y ayuda: «en Casa», «cerca de Av. Matta 100» o «en una ubicación desconocida» |
+| `{note}` | check-in y ayuda: el mensaje opcional |
+| `{from_txt}`, `{route}` | las piezas que usan los textos de siempre |
+
+Por ejemplo, un título de llegada `🏡 {name} está en {place}`. Los textos con un marcador desconocido se rechazan
+al guardarlos, así que nunca sale un aviso roto.
+
+Para control total (textos distintos por persona, otros servicios de notificación, avisos con botones…), apaga los
+avisos de la integración y arma los tuyos con automatizaciones sobre el evento de más abajo.
 
 ## Automatizaciones con el evento
 
