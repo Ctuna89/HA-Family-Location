@@ -264,7 +264,10 @@ class FamilyLocationOptionsFlow(OptionsFlow):
             vol.Required(CONF_MAX_ACCURACY, default=opts[CONF_MAX_ACCURACY]): _number(20, 2000, 10, "m"),
         }
         return self.async_show_form(step_id="general", data_schema=vol.Schema(fields), errors=errors,
-                                    description_placeholders={"lat": "{latitude}", "lon": "{longitude}"})
+                                    description_placeholders={
+                                        "lat": "{latitude}", "lon": "{longitude}",
+                                        "url_example": "https://www.openstreetmap.org/?mlat={latitude}&mlon={longitude}",
+                                    })
 
     async def async_step_texts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """A title and a message per notification type; empty fields keep the default text."""
