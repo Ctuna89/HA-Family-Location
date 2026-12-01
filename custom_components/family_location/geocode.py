@@ -23,7 +23,7 @@ import aiohttp
 _LOGGER = logging.getLogger(__name__)
 
 NOMINATIM = "https://nominatim.openstreetmap.org"
-USER_AGENT = "HA-Family-Location (Home Assistant integration; +https://github.com/Ctuna89/HA-Family-Location)"
+USER_AGENT = "HA-Family-Location (Home Assistant integration; +https://github.com/jlfernandezo/HA-Family-Location)"
 # Address searches prefer results near home. The center is rounded to a 0.25° grid (~25 km), so the request
 # doesn't reveal where home is (no more than the request's IP address already does).
 NEAR_GRID = 0.25

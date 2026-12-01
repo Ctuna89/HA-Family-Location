@@ -30,4 +30,4 @@ def test_requests_use_the_configured_server_and_identify_the_integration():
     assert base == "http://nominatim.lan:8080" and path == "search"
     assert params["viewbox"] == geocode.near_viewbox(*HOME)
     assert geocode.server_url("") == geocode.server_url(None) == "https://nominatim.openstreetmap.org"
-    assert "github.com/Ctuna89/HA-Family-Location" in geocode.USER_AGENT
+    assert "github.com/jlfernandezo/HA-Family-Location" in geocode.USER_AGENT

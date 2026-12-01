@@ -8,17 +8,17 @@
     "notify"
   ],
   "codeowners": [
-    "@Ctuna89"
+    "@jlfernandezo"
   ],
   "config_flow": true,
   "dependencies": [
     "person",
     "zone"
   ],
-  "documentation": "https://github.com/Ctuna89/HA-Family-Location",
+  "documentation": "https://github.com/jlfernandezo/HA-Family-Location",
   "integration_type": "hub",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/Ctuna89/HA-Family-Location/issues",
+  "issue_tracker": "https://github.com/jlfernandezo/HA-Family-Location/issues",
   "requirements": [],
   "version": "0.6.0"
 }

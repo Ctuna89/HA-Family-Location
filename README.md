@@ -11,7 +11,7 @@ everything (places, trips, speeding, alerts) is computed in your Home Assistant.
 addresses or road types on OpenStreetMap; [Privacy](#privacy) lists exactly what is sent, when, and the switch
 that turns it all off.
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Ctuna89&repository=HA-Family-Location&category=integration)
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=jlfernandezo&repository=HA-Family-Location&category=integration)
 
 ## Features
 
@@ -46,7 +46,7 @@ that turns it all off.
 
 ## Installation
 
-1. HACS → ⋮ menu → *Custom repositories* → add `https://github.com/Ctuna89/HA-Family-Location` as an
+1. HACS → ⋮ menu → *Custom repositories* → add `https://github.com/jlfernandezo/HA-Family-Location` as an
    **Integration** (or use the button above).
 2. Install **Family Location** and restart Home Assistant.
 3. *Settings → Devices & services → Add integration → Family Location.*

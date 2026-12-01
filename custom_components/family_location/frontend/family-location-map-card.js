@@ -583,7 +583,7 @@ if (!customElements.get("family-location-map-card")) {
     type: "family-location-map-card",
     name: "Family Location map",
     description: "People and places of the circle, with each place drawn as a circle of its real radius.",
-    documentationURL: "https://github.com/Ctuna89/HA-Family-Location#map-card",
+    documentationURL: "https://github.com/jlfernandezo/HA-Family-Location#map-card",
   });
   console.info(`%c FAMILY-LOCATION-MAP-CARD %c ${CARD_VERSION} `, "background:#2563eb;color:#fff", "background:#e5e7eb;color:#111");
 }

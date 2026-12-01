@@ -44,7 +44,7 @@ se envía, cuándo, y el interruptor que lo apaga todo.
 
 ## Instalación
 
-[![Añadir a HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Ctuna89&repository=HA-Family-Location&category=integration)
+[![Añadir a HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=jlfernandezo&repository=HA-Family-Location&category=integration)
 
 1. HACS → menú ⋮ → *Repositorios personalizados* → agrega este repositorio como **Integración**.
 2. Instala **Family Location** y reinicia Home Assistant.
