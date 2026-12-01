@@ -14,6 +14,10 @@ from .const import (
     EV_SPEEDING,
     EV_TRIP_END,
     EV_TRIP_START,
+    CONF_UNITS,
+    KM_PER_MILE,
+    UNITS_AUTO,
+    UNITS_IMPERIAL,
 )
 
 TEXTS: dict[str, dict[str, tuple[str, str]]] = {
@@ -21,8 +25,8 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         EV_ARRIVE: ("📍 {name} llegó a {place}", "{name} llegó a {place} a las {time}."),
         EV_LEAVE: ("🚶 {name} salió de {place}", "{name} salió de {place} a las {time}."),
         EV_TRIP_START: ("🚗 {name} va en camino", "{name} salió{from_txt} a las {time}."),
-        EV_TRIP_END: ("🏁 {name} terminó un viaje", "{distance} km en {duration}{route} · máx. {max_speed} km/h."),
-        EV_SPEEDING: ("⚠️ Exceso de velocidad: {name}", "{name} va a {speed} km/h{road_txt} (límite {limit} km/h)."),
+        EV_TRIP_END: ("🏁 {name} terminó un viaje", "{distance} {distance_unit} en {duration}{route} · máx. {max_speed} {speed_unit}."),
+        EV_SPEEDING: ("⚠️ Exceso de velocidad: {name}", "{name} va a {speed} {speed_unit}{road_txt} (límite {limit} {speed_unit})."),
         EV_LOW_BATTERY: ("🔋 Batería baja: {name}", "El teléfono de {name} tiene {battery} % de batería."),
         EV_CHECK_IN: ("✅ {name} hizo check-in", "{name} está {where}.{note}"),
         EV_SOS: ("🆘 {name} pide ayuda", "{name} pidió ayuda {where} a las {time}.{note}"),
@@ -31,8 +35,8 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         EV_ARRIVE: ("📍 {name} arrived at {place}", "{name} arrived at {place} at {time}."),
         EV_LEAVE: ("🚶 {name} left {place}", "{name} left {place} at {time}."),
         EV_TRIP_START: ("🚗 {name} is on the way", "{name} left{from_txt} at {time}."),
-        EV_TRIP_END: ("🏁 {name} finished a trip", "{distance} km in {duration}{route} · top {max_speed} km/h."),
-        EV_SPEEDING: ("⚠️ Speeding: {name}", "{name} is going {speed} km/h{road_txt} (limit {limit} km/h)."),
+        EV_TRIP_END: ("🏁 {name} finished a trip", "{distance} {distance_unit} in {duration}{route} · top {max_speed} {speed_unit}."),
+        EV_SPEEDING: ("⚠️ Speeding: {name}", "{name} is going {speed} {speed_unit}{road_txt} (limit {limit} {speed_unit})."),
         EV_LOW_BATTERY: ("🔋 Low battery: {name}", "{name}'s phone is at {battery}% battery."),
         EV_CHECK_IN: ("✅ {name} checked in", "{name} is {where}.{note}"),
         EV_SOS: ("🆘 {name} needs help", "{name} asked for help {where} at {time}.{note}"),
@@ -66,6 +70,21 @@ def _num(value: float, lang: str) -> str:
     return text.replace(".", ",") if lang == "es" else text
 
 
+def uses_imperial(hass: Any, options: dict[str, Any]) -> bool:
+    """Miles and mph? The «units» option, or with «auto» (the default) Home Assistant's unit system."""
+    units = options.get(CONF_UNITS, UNITS_AUTO)
+    if units != UNITS_AUTO:
+        return units == UNITS_IMPERIAL
+    return getattr(getattr(hass.config, "units", None), "length_unit", None) == "mi"
+
+
+def _speed(value: Any, imperial: bool) -> Any:
+    """A speed in km/h as shown in a text: whole km/h, or whole mph. Empty values stay as they are."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return value if value is not None else ""
+    return round(value / KM_PER_MILE) if imperial else round(value)
+
+
 def where_text(lang: str, place: str | None, address: str | None) -> str:
     w = WORDS[lang]
     if place:
@@ -90,7 +109,7 @@ def format_time(when: datetime, lang: str, time_format: str = "24h") -> str:
 # Events whose notification texts can be customized, and the placeholders custom texts can use.
 CUSTOMIZABLE = [EV_ARRIVE, EV_LEAVE, EV_TRIP_START, EV_TRIP_END, EV_SPEEDING, EV_LOW_BATTERY, EV_CHECK_IN, EV_SOS]
 PLACEHOLDERS = ["name", "place", "time", "from", "to", "from_txt", "route", "distance", "duration", "max_speed",
-                "speed", "limit", "road_txt", "battery", "where", "note"]
+                "speed", "limit", "road_txt", "battery", "where", "note", "distance_unit", "speed_unit"]
 
 
 def valid_template(text: str) -> bool:
@@ -104,9 +123,11 @@ def valid_template(text: str) -> bool:
 
 def build(event_type: str, lang: str, name: str, when: datetime, place: str | None = None,
           data: dict[str, Any] | None = None, where: str = "", note: str = "",
-          time_format: str = "24h", custom: dict[str, str] | None = None) -> tuple[str, str]:
+          time_format: str = "24h", custom: dict[str, str] | None = None,
+          imperial: bool = False) -> tuple[str, str]:
     """Title and message of a notification. ``custom`` may hold a «title» and/or «message» template that
-    replaces the default one."""
+    replaces the default one. ``imperial`` shows distances in miles and speeds in mph (the event data is
+    always in km and km/h)."""
     data = data or {}
     w = WORDS[lang]
     origin, dest = data.get("from"), data.get("to")
@@ -123,13 +144,15 @@ def build(event_type: str, lang: str, name: str, when: datetime, place: str | No
         "place": place or "",
         "time": format_time(when, lang, time_format),
         "from_txt": w["from"].format(origin) if origin else "",
-        "distance": _num(float(data.get("distance_km") or 0), lang),
+        "distance": _num(float(data.get("distance_km") or 0) / (KM_PER_MILE if imperial else 1), lang),
+        "distance_unit": "mi" if imperial else "km",
+        "speed_unit": "mph" if imperial else "km/h",
         "duration": _duration(float(data.get("duration_min") or 0)),
         "route": route,
-        "max_speed": data.get("max_speed_kmh", 0),
-        "speed": data.get("speed_kmh", ""),
+        "max_speed": _speed(data.get("max_speed_kmh", 0), imperial),
+        "speed": _speed(data.get("speed_kmh", ""), imperial),
         "road_txt": w.get("road_" + str(data.get("road")), ""),
-        "limit": data.get("limit_kmh", ""),
+        "limit": _speed(data.get("limit_kmh", ""), imperial),
         "battery": data.get("battery", ""),
         "where": where,
         "note": f" {note}" if note else "",

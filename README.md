@@ -69,7 +69,7 @@ that turns it all off.
      applies, so an unknown road never causes a false alert.
 4. **Configure** button:
    - **General options:** which safety alerts are sent and to whom, battery threshold, 12- or 24-hour clock in
-     notifications, what opens when a notification is tapped, trip detection sensitivity, and what may be
+     notifications, units (km or miles; by default Home Assistant's unit system), what opens when a notification is tapped, trip detection sensitivity, and what may be
      looked up on OpenStreetMap (see [Privacy](#privacy)).
    - **Customize notifications:** your own title and message for each type of notification (see
      [Customizing notifications](#customizing-notifications)).
@@ -95,7 +95,7 @@ Per member (a device with their name; entity IDs depend on your Home Assistant l
 |---|---|
 | `sensor.<name>_place` | Place where they are, or the Home Assistant zone they're in, or their approximate address, or «away». Attributes: since when, zone, coordinates, accuracy, last seen |
 | `sensor.<name>_status` | `still` · `moving` · `driving`. During a trip: distance, duration and top speed so far |
-| `sensor.<name>_speed` | km/h |
+| `sensor.<name>_speed` | km/h or mph (Home Assistant converts the speed and distance sensors to your unit system) |
 | `binary_sensor.<name>_moving` | On while a trip is in progress |
 | `binary_sensor.<name>_speeding` | Only if they have a speed limit |
 | `sensor.<name>_distance_today` | km travelled today and number of trips |
@@ -142,8 +142,9 @@ use these placeholders:
 | `{place}` | the place (arrivals and departures; check-in/SOS when at a place) |
 | `{time}` | the time, in the chosen 12/24-hour format |
 | `{from}`, `{to}` | trip origin and destination (may be empty) |
-| `{distance}`, `{duration}`, `{max_speed}` | trip distance (km), duration and top speed (km/h) |
-| `{speed}`, `{limit}`, `{road_txt}` | speeding: speed, limit (km/h) and « on a highway / on a street» |
+| `{distance}`, `{duration}`, `{max_speed}` | trip distance, duration and top speed |
+| `{speed}`, `{limit}`, `{road_txt}` | speeding: speed, limit and « on a highway / on a street» |
+| `{distance_unit}`, `{speed_unit}` | «km» / «mi» and «km/h» / «mph», following the *Units* option |
 | `{battery}` | battery % |
 | `{where}` | check-in/SOS: «at Home», «near Main St 1» or «at an unknown location» |
 | `{note}` | check-in/SOS: the optional message |

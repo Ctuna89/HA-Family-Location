@@ -11,10 +11,12 @@ from homeassistant.core import HomeAssistant, ServiceCall, callback  # noqa: E40
 from homeassistant.data_entry_flow import FlowResultType  # noqa: E402
 from homeassistant.setup import async_setup_component  # noqa: E402
 from homeassistant.util import dt as dt_util  # noqa: E402
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM  # noqa: E402
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed  # noqa: E402
 
 from datetime import timedelta  # noqa: E402
 
+from custom_components.family_location import messages  # noqa: E402
 from custom_components.family_location.const import DOMAIN, EVENT_NAME  # noqa: E402
 from custom_components.family_location.config_flow import default_options  # noqa: E402
 from custom_components.family_location.geocode import GeoResult  # noqa: E402
@@ -536,3 +538,47 @@ async def test_tap_action_variants(hass: HomeAssistant):
     assert engine.tap_data(point)["clickAction"] == "osmand.geo://-33.500000,-70.600000"
     engine.options.update({"tap_action": "dashboard", "tap_target": "/lovelace/family"})
     assert engine.tap_data(None) == {"url": "/lovelace/family", "clickAction": "/lovelace/family"}
+
+
+async def test_imperial_units(hass: HomeAssistant, freezer):
+    """#9: on an imperial install, alerts and the speed settings use mph and miles."""
+    hass.config.language = "en"
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    janet = capture_notify(hass, "mobile_app_janet")
+    capture_notify(hass, "mobile_app_james")
+    tracker(hass, "device_tracker.james", *HOME)
+    tracker(hass, "device_tracker.janet", *HOME)
+    tracker(hass, "device_tracker.hijo", *HOME)
+    entry = await setup_circle(hass, speed_limit=104.61)   # 65 mph
+
+    # the limit is typed in mph and stored in km/h; an untouched value keeps its exact km/h
+    flow = await hass.config_entries.subentries.async_init((entry.entry_id, "member"), context={"source": "user"})
+    res = await hass.config_entries.subentries.async_configure(
+        flow["flow_id"], {"entity_id": "device_tracker.hijo", "name": "Tom", "notify": [],
+                          "receive_alerts": False, "speed_limit": 50})
+    assert res["type"] is FlowResultType.CREATE_ENTRY
+    tom = next(s for s in entry.subentries.values() if s.title == "Tom")
+    assert tom.data["speed_limit"] == 80.47
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "general"})
+    schema = flow["data_schema"].schema
+    shown = {str(key): key.default() for key in schema if str(key) in ("moving_speed", "driving_speed")}
+    assert shown == {"moving_speed": 5, "driving_speed": 16}
+    res = await hass.config_entries.options.async_configure(flow["flow_id"], {**default_options(), **shown})
+    assert res["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["moving_speed"] == 8.0 and entry.options["driving_speed"] == 25.0
+
+    # speeding alert in mph
+    for i, speed in enumerate([40, 130, 132, 50], start=1):
+        freezer.tick(timedelta(seconds=60))
+        tracker(hass, "device_tracker.james", HOME[0] + (WORK[0] - HOME[0]) * i / 5,
+                HOME[1] + (WORK[1] - HOME[1]) * i / 5, speed=speed)
+        await hass.async_block_till_done()
+    speeding = next(c.data["message"] for c in janet if "going" in c.data["message"])
+    assert speeding == "James is going 82 mph (limit 65 mph)."
+
+    # «metric» overrides Home Assistant's unit system
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "units": "metric"})
+    await hass.async_block_till_done()
+    assert messages.uses_imperial(hass, entry.options) is False

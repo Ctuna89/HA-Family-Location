@@ -54,6 +54,12 @@ TAP_ACTIONS = [TAP_GOOGLE_MAPS, TAP_MAPS_APP, TAP_DASHBOARD, TAP_URL]
 TEXT_PREFIX = "text_"              # custom texts: text_<event>_title / text_<event>_message
 TIME_24H = "24h"
 TIME_12H = "12h"
+CONF_UNITS = "units"               # units in notifications and in the speed settings
+UNITS_AUTO = "auto"                # follow Home Assistant's unit system
+UNITS_METRIC = "metric"            # km, km/h
+UNITS_IMPERIAL = "imperial"        # mi, mph
+UNITS = [UNITS_AUTO, UNITS_METRIC, UNITS_IMPERIAL]
+KM_PER_MILE = 1.609344
 CONF_USE_NOMINATIM = "use_nominatim"     # master switch for every OpenStreetMap (Nominatim) request
 CONF_NOMINATIM_URL = "nominatim_url"     # empty = the public server
 CONF_SHOW_ZONES = "show_zones"   # show the HA zone name when not at a place

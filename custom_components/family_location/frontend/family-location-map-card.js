@@ -550,7 +550,7 @@ class FamilyLocationMapCard extends HTMLElement {
     if (m.place && m.place.state && !["unknown", "unavailable"].includes(m.place.state)) lines.push(esc(m.place.state));
     if (m.status && TEXT.en[m.status.state]) {
       let s = this._t(m.status.state);
-      if (m.status.state === "driving" && m.speed && num(m.speed.state) !== null) s += ` · ${Math.round(num(m.speed.state))} km/h`;
+      if (m.status.state === "driving" && m.speed && num(m.speed.state) !== null) s += ` · ${Math.round(num(m.speed.state))} ${esc(m.speed.attributes.unit_of_measurement || "km/h")}`;
       lines.push(s);
     }
     if (m.battery && num(m.battery.state) !== null) lines.push(`${this._t("battery")}: ${Math.round(num(m.battery.state))}%`);

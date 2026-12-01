@@ -67,7 +67,8 @@ se envía, cuándo, y el interruptor que lo apaga todo.
      de autopista), así una vía desconocida nunca genera un falso aviso.
 4. Botón **Configurar**:
    - **Opciones generales:** qué avisos de seguridad se envían y a quién, umbral de batería, formato de hora de
-     12 o 24 horas en los avisos, qué se abre al tocar un aviso, la sensibilidad de la detección de viajes, y qué
+     12 o 24 horas en los avisos, unidades (km o millas; por defecto, el sistema de unidades de Home Assistant),
+     qué se abre al tocar un aviso, la sensibilidad de la detección de viajes, y qué
      se puede consultar en OpenStreetMap (ver [Privacidad](#privacidad)).
    - **Personalizar avisos:** tu propio título y mensaje para cada tipo de aviso (ver
      [Personalizar los avisos](#personalizar-los-avisos)).
@@ -94,7 +95,7 @@ Por cada integrante (dispositivo con su nombre):
 |---|---|
 | `sensor.<nombre>_lugar` | Lugar donde está, o la zona de Home Assistant en que está, o su dirección aproximada, o «fuera». Atributos: desde cuándo, zona, coordenadas, precisión, última vez visto |
 | `sensor.<nombre>_estado` | Quieto · En movimiento · Conduciendo (valores internos: `still`, `moving`, `driving`). Durante un viaje: distancia, duración y velocidad máxima hasta ahora |
-| `sensor.<nombre>_velocidad` | km/h |
+| `sensor.<nombre>_velocidad` | km/h o mph (Home Assistant convierte los sensores de velocidad y distancia a tu sistema de unidades) |
 | `binary_sensor.<nombre>_en_movimiento` | Encendido mientras hay un viaje en curso |
 | `binary_sensor.<nombre>_exceso_de_velocidad` | Solo si tiene límite configurado |
 | `sensor.<nombre>_distancia_hoy` | km recorridos hoy y número de viajes |
@@ -141,8 +142,9 @@ texto de siempre. Pueden usar estos marcadores:
 | `{place}` | el lugar (llegadas y salidas; check-in y ayuda cuando está en un lugar) |
 | `{time}` | la hora, en el formato de 12 o 24 horas elegido |
 | `{from}`, `{to}` | origen y destino del viaje (pueden estar vacíos) |
-| `{distance}`, `{duration}`, `{max_speed}` | distancia (km), duración y velocidad máxima (km/h) del viaje |
-| `{speed}`, `{limit}`, `{road_txt}` | exceso de velocidad: velocidad, límite (km/h) y « en autopista / en calle» |
+| `{distance}`, `{duration}`, `{max_speed}` | distancia, duración y velocidad máxima del viaje |
+| `{speed}`, `{limit}`, `{road_txt}` | exceso de velocidad: velocidad, límite y « en autopista / en calle» |
+| `{distance_unit}`, `{speed_unit}` | «km» / «mi» y «km/h» / «mph», según la opción *Unidades* |
 | `{battery}` | % de batería |
 | `{where}` | check-in y ayuda: «en Casa», «cerca de Av. Matta 100» o «en una ubicación desconocida» |
 | `{note}` | check-in y ayuda: el mensaje opcional |

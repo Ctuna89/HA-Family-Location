@@ -44,6 +44,7 @@
           "use_nominatim": "Usar OpenStreetMap (Nominatim)",
           "nominatim_url": "Servidor Nominatim propio (opcional)",
           "time_format": "Formato de hora en los avisos",
+          "units": "Unidades en los avisos y en los ajustes de velocidad",
           "tap_action": "Al tocar un aviso, abrir",
           "tap_target": "Panel o dirección"
         },
@@ -56,7 +57,8 @@
           "use_nominatim": "Interruptor general. Apagado, la integración no envía ninguna ubicación ni dirección fuera de tu Home Assistant: no se muestran direcciones, el límite de autopista se ignora (se usa el de calle) y los lugares se marcan en el mapa en vez de buscarlos por dirección.",
           "nominatim_url": "Vacío = el servidor público de OpenStreetMap. Por ejemplo http://192.168.1.10:8080 si tienes tu propio Nominatim.",
           "tap_action": "Qué se abre al tocar una notificación con ubicación.",
-          "tap_target": "Para «Un panel de Home Assistant»: la ruta del panel, por ejemplo /lovelace/familia. Para «Una dirección propia»: la URL, con {lat} y {lon} donde va la ubicación, por ejemplo {url_example}."
+          "tap_target": "Para «Un panel de Home Assistant»: la ruta del panel, por ejemplo /lovelace/familia. Para «Una dirección propia»: la URL, con {lat} y {lon} donde va la ubicación, por ejemplo {url_example}.",
+          "units": "«Automático» sigue el sistema de unidades de Home Assistant (Ajustes → Sistema → General). Los sensores ya lo siguen por su cuenta."
         }
       },
       "texts": {
@@ -304,6 +306,13 @@
       "options": {
         "24h": "24 horas (18:32)",
         "12h": "12 horas (6:32 p. m.)"
+      }
+    },
+    "units": {
+      "options": {
+        "auto": "Automático (sistema de unidades de Home Assistant)",
+        "metric": "Métrico (km, km/h)",
+        "imperial": "Imperial (mi, mph)"
       }
     },
     "tap_action": {

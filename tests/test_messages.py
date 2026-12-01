@@ -53,3 +53,34 @@ def test_custom_texts():
     # an invalid template never breaks a notification: the default text is used
     title, _ = messages.build("arrive", "en", "James", t, "Home", custom={"title": "{oops}"})
     assert title == "📍 James arrived at Home"
+
+
+def test_imperial_units():
+    t = datetime(2026, 1, 1, 9, 0)
+    data = {"distance_km": 16.09344, "duration_min": 20, "max_speed_kmh": 104.6}
+    _, msg = messages.build("trip_end", "en", "Janet", t, data=data, imperial=True)
+    assert msg == "10.0 mi in 20 min · top 65 mph."
+    _, msg = messages.build("speeding", "en", "James", t, data={"speed_kmh": 132, "limit_kmh": 120, "road": "highway"},
+                            imperial=True)
+    assert msg == "James is going 82 mph on a highway (limit 75 mph)."
+    _, msg = messages.build("trip_end", "en", "Janet", t, data={"distance_km": 3.2},
+                            custom={"message": "{distance} {distance_unit}"})
+    assert msg == "3.2 km"
+
+
+class _Units:
+    def __init__(self, length_unit):
+        self.length_unit = length_unit
+
+
+class _Hass:
+    def __init__(self, length_unit):
+        self.config = type("Config", (), {"units": _Units(length_unit)})()
+
+
+def test_uses_imperial():
+    assert messages.uses_imperial(_Hass("mi"), {}) is True
+    assert messages.uses_imperial(_Hass("km"), {}) is False
+    assert messages.uses_imperial(_Hass("mi"), {"units": "auto"}) is True
+    assert messages.uses_imperial(_Hass("mi"), {"units": "metric"}) is False
+    assert messages.uses_imperial(_Hass("km"), {"units": "imperial"}) is True

@@ -44,6 +44,7 @@
           "use_nominatim": "Use OpenStreetMap (Nominatim)",
           "nominatim_url": "Self-hosted Nominatim server (optional)",
           "time_format": "Clock format in notifications",
+          "units": "Units in notifications and speed settings",
           "tap_action": "When a notification is tapped, open",
           "tap_target": "Dashboard or address"
         },
@@ -56,7 +57,8 @@
           "use_nominatim": "Master switch. When off, the integration sends no location or address outside your Home Assistant: no addresses are shown, the highway limit is ignored (the street limit applies) and places are marked on the map instead of looked up by address.",
           "nominatim_url": "Empty = OpenStreetMap's public server. For example http://192.168.1.10:8080 if you run your own Nominatim.",
           "tap_action": "What opens when a notification with a location is tapped.",
-          "tap_target": "For «A Home Assistant dashboard»: the dashboard path, e.g. /lovelace/family. For «A custom address»: the URL, with {lat} and {lon} where the location goes, e.g. {url_example}."
+          "tap_target": "For «A Home Assistant dashboard»: the dashboard path, e.g. /lovelace/family. For «A custom address»: the URL, with {lat} and {lon} where the location goes, e.g. {url_example}.",
+          "units": "«Automatic» follows Home Assistant's unit system (Settings → System → General). Sensors already follow it on their own."
         }
       },
       "texts": {
@@ -304,6 +306,13 @@
       "options": {
         "24h": "24-hour (18:32)",
         "12h": "12-hour (6:32 PM)"
+      }
+    },
+    "units": {
+      "options": {
+        "auto": "Automatic (Home Assistant's unit system)",
+        "metric": "Metric (km, km/h)",
+        "imperial": "Imperial (mi, mph)"
       }
     },
     "tap_action": {

@@ -44,6 +44,7 @@ from .const import (
     CONF_RECIPIENTS,
     CONF_REVERSE_GEOCODE,
     CONF_TIME_FORMAT,
+    CONF_UNITS,
     CONF_TAP_ACTION,
     CONF_TAP_TARGET,
     TAP_DASHBOARD,
@@ -302,6 +303,11 @@ class CircleEngine:
     @property
     def time_format(self) -> str:
         return str(self.options.get(CONF_TIME_FORMAT, TIME_24H))
+
+    @property
+    def imperial(self) -> bool:
+        """Miles and mph in notifications: the chosen units, or else Home Assistant's unit system."""
+        return messages.uses_imperial(self.hass, self.options)
 
     @property
     def nominatim_on(self) -> bool:
@@ -604,7 +610,7 @@ class CircleEngine:
                 continue
             title, message = messages.build(event.type, self.language, member.name, event.time,
                                             event.place_name, event.data, time_format=self.time_format,
-                                            custom=self.custom_texts(event.type))
+                                            custom=self.custom_texts(event.type), imperial=self.imperial)
             point = (fix.lat, fix.lon) if fix else None
             if event.type in COMPANION_EVENTS:
                 self._send_later(member, chosen, event, title, message, point)
@@ -693,7 +699,8 @@ class CircleEngine:
         event_type = EV_SOS if sos else EV_CHECK_IN
         now = dt_util.now()
         title, message = messages.build(event_type, self.language, member.name, now, place, where=where, note=note,
-                                        time_format=self.time_format, custom=self.custom_texts(event_type))
+                                        time_format=self.time_format, custom=self.custom_texts(event_type),
+                                        imperial=self.imperial)
         self.hass.bus.async_fire(EVENT_NAME, {
             "type": event_type, "member": member.name, "member_id": member.id, "entity_id": member.entity_id,
             "place": place, "address": address, "note": note, "time": now.isoformat(),
